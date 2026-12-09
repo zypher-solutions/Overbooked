@@ -18,7 +18,6 @@ export async function createShopWithOwner(input: {
   name: string;
   slug: string;
   tokenPrefix: string;
-  plan: "starter" | "pro" | "business";
   monthlyFee: number;
   businessTypes: string[];
   branchName: string;
@@ -43,7 +42,6 @@ export async function createShopWithOwner(input: {
       name: input.name,
       slug: input.slug,
       token_prefix: input.tokenPrefix,
-      plan: input.plan,
       monthly_fee: input.monthlyFee,
       business_types: input.businessTypes,
       branch_name: input.branchName,
@@ -67,7 +65,7 @@ export async function createShopWithOwner(input: {
       branchId: null,
       invitedBy: user.id,
     });
-    await supabase.rpc("log_setup_event", { p_shop_id: shopId as string, p_action: "shop_created", p_detail: { name: input.name, plan: input.plan, owner_email: input.ownerEmail.trim().toLowerCase() } });
+    await supabase.rpc("log_setup_event", { p_shop_id: shopId as string, p_action: "shop_created", p_detail: { name: input.name, owner_email: input.ownerEmail.trim().toLowerCase() } });
     return { shopId: shopId as string, emailedTo: input.ownerEmail as string | null };
   } catch (e: any) {
     return { shopId: shopId as string, emailedTo: null, inviteError: e?.message ?? "Could not create the owner's invite." };
@@ -78,7 +76,7 @@ export async function createShopWithOwner(input: {
 export async function inviteShopOwner(input: { shopId: string; ownerName: string; ownerEmail: string }) {
   const { supabase, user } = await requireZypher();
   { const bad = emailError(input.ownerEmail) ?? personNameError(input.ownerName, "owner's name"); if (bad) throw new Error(bad); }
-  // the plan's login limit is checked first, so Zypher sees a clear message instead of a database error
+  // the login limit is checked first, so Zypher sees a clear message instead of a database error
   const { error: limitErr } = await supabase.rpc("setup_check_invite", { p_shop_id: input.shopId, p_role: "owner", p_branch_id: null });
   if (limitErr) throw new Error(limitErr.message);
   await emailInvite({

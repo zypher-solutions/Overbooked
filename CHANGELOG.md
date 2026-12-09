@@ -1,6 +1,12 @@
 # Changelog
 
 ## 0.3.0 (unreleased): v2 rental engine
+- One plan (migration 55, 8 Dec 2026; replaces 54's Basic / Professional / Enterprise limits; tests: supabase/tests/plan_limits):
+  - every shop gets every feature; each open branch brings 4 logins and 600 pieces of stock
+  - migration 56: the owner opens branches freely and Zypher bills them afterwards (055's paid-branch cap is removed)
+  - Zypher sets the add-ons (extra logins, extra pieces) on the shop page and cannot set them below what the shop uses
+  - the owner's Subscription panel and the Staff page show the limits; changes appear in the activity log as important
+  - `shops.plan` is no longer read; `plan_limit` and `plan_label` are dropped
 - Password recovery (migrations 49, 50 and 51, 15-16 Nov 2026; APPLIED to the shared cloud project and checked there in
   rolled-back transactions; pgTAP not yet run; tests: supabase/tests/staff_reset, devices, master_reset):
   - owner and staff email invites are emailed by Supabase (Resend SMTP), never shown as a link; invite emails carry a 6-digit

@@ -799,14 +799,14 @@ isOneToOne: false
                   ]
                 },"shops": {
                   Row: {
-                    "address": string | null,"city": string | null,"pincode": string | null,"state": string | null,"business_types": (string)[],"created_at": string,"email": string | null,"gstin": string | null,"id": string,"logo_url": string | null,"monthly_fee": number,"name": string,"notes": string | null,"paid_until": string | null,"phone": string | null,"plan": string,"settings": NonNullable<Json>,"slug": string,"status": string,"timezone": string,"token_prefix": string,"trial_ends": string | null
+                    "address": string | null,"city": string | null,"pincode": string | null,"state": string | null,"business_types": (string)[],"created_at": string,"email": string | null,"extra_logins": number,"extra_units": number,"gstin": string | null,"id": string,"logo_url": string | null,"monthly_fee": number,"name": string,"notes": string | null,"paid_until": string | null,"phone": string | null,"plan": string,"settings": NonNullable<Json>,"slug": string,"status": string,"timezone": string,"token_prefix": string,"trial_ends": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city"?: string | null,"pincode"?: string | null,"state"?: string | null,"business_types": (string)[],"created_at"?: string,"email"?: string | null,"gstin"?: string | null,"id"?: string,"logo_url"?: string | null,"monthly_fee"?: number,"name": string,"notes"?: string | null,"paid_until"?: string | null,"phone"?: string | null,"plan"?: string,"settings"?: NonNullable<Json>,"slug": string,"status"?: string,"timezone"?: string,"token_prefix": string,"trial_ends"?: string | null
+                    "address"?: string | null,"city"?: string | null,"pincode"?: string | null,"state"?: string | null,"business_types": (string)[],"created_at"?: string,"email"?: string | null,"extra_logins"?: number,"extra_units"?: number,"gstin"?: string | null,"id"?: string,"logo_url"?: string | null,"monthly_fee"?: number,"name": string,"notes"?: string | null,"paid_until"?: string | null,"phone"?: string | null,"plan"?: string,"settings"?: NonNullable<Json>,"slug": string,"status"?: string,"timezone"?: string,"token_prefix": string,"trial_ends"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string | null,"pincode"?: string | null,"state"?: string | null,"business_types"?: (string)[],"created_at"?: string,"email"?: string | null,"gstin"?: string | null,"id"?: string,"logo_url"?: string | null,"monthly_fee"?: number,"name"?: string,"notes"?: string | null,"paid_until"?: string | null,"phone"?: string | null,"plan"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: string,"timezone"?: string,"token_prefix"?: string,"trial_ends"?: string | null
+                    "address"?: string | null,"city"?: string | null,"pincode"?: string | null,"state"?: string | null,"business_types"?: (string)[],"created_at"?: string,"email"?: string | null,"extra_logins"?: number,"extra_units"?: number,"gstin"?: string | null,"id"?: string,"logo_url"?: string | null,"monthly_fee"?: number,"name"?: string,"notes"?: string | null,"paid_until"?: string | null,"phone"?: string | null,"plan"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: string,"timezone"?: string,"token_prefix"?: string,"trial_ends"?: string | null
                   }
                   Relationships: [
                     
@@ -1251,9 +1251,6 @@ isOneToOne: false
                            },
 "pause_overdue_shops":
 { Args: Record<PropertyKey, never>; Returns: number
-                           },
-"plan_limit":
-{ Args: { "p_kind": string,"p_plan": string }; Returns: number
                            },
 "platform_overview":
 { Args: Record<PropertyKey, never>; Returns: {

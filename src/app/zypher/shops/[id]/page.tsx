@@ -15,13 +15,13 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  BillingBadge, FEATURE_LABELS, InviteOwnerDialog, METHOD_LABELS, PLANS, PageHeader, Panel, PaymentDialog,
-  fmtDay, fmtWhen, rupees, tableWrap, theadClass, type Plan, type Template,
+  BillingBadge, FEATURE_LABELS, InviteOwnerDialog, METHOD_LABELS, PageHeader, Panel, PaymentDialog,
+  fmtDay, fmtWhen, rupees, tableWrap, theadClass, type Template,
 } from "@/components/zypher/kit";
 
 interface Detail {
   shop: {
-    id: string; name: string; slug: string; token_prefix: string; business_types: string[]; plan: Plan;
+    id: string; name: string; slug: string; token_prefix: string; business_types: string[]; extra_logins: number; extra_units: number;
     status: "active" | "suspended"; monthly_fee: number; paid_until: string | null; phone: string | null;
     email: string | null; address: string | null; notes: string | null; settings: Record<string, any>; created_at: string;
   };
@@ -38,7 +38,7 @@ export default function ShopDetail() {
   const [d, setD] = useState<Detail | null>(null);
   const [missing, setMissing] = useState(false);
   const [templates, setTemplates] = useState<Template[]>([]);
-  const [edit, setEdit] = useState({ name: "", plan: "starter" as Plan, monthlyFee: "", phone: "", email: "", address: "", notes: "" });
+  const [edit, setEdit] = useState({ name: "", extraLogins: "0", extraUnits: "0", monthlyFee: "", phone: "", email: "", address: "", notes: "" });
   const [busy, setBusy] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -64,7 +64,7 @@ export default function ShopDetail() {
     setD(detail);
     setTemplates((t.data as Template[]) ?? []);
     const s = detail.shop;
-    setEdit({ name: s.name, plan: s.plan, monthlyFee: String(s.monthly_fee ?? 0), phone: s.phone ?? "", email: s.email ?? "",
+    setEdit({ name: s.name, extraLogins: String(s.extra_logins), extraUnits: String(s.extra_units), monthlyFee: String(s.monthly_fee ?? 0), phone: s.phone ?? "", email: s.email ?? "",
               address: s.address ?? "", notes: s.notes ?? "" });
   }, [id]);
 
@@ -102,16 +102,19 @@ export default function ShopDetail() {
   if (!d) return <p className="py-10 text-center text-muted-foreground">Loading shop...</p>;
 
   const s = d.shop;
-  const dirty = edit.name !== s.name || edit.plan !== s.plan || Number(edit.monthlyFee) !== Number(s.monthly_fee)
+  // limits follow the open branches (migration 056)
+  const openBranches = Math.max(1, d.branches.filter((b) => b.is_active).length);
+  const dirty = edit.name !== s.name || Number(edit.extraLogins) !== s.extra_logins
+    || Number(edit.extraUnits) !== s.extra_units || Number(edit.monthlyFee) !== Number(s.monthly_fee)
     || edit.phone !== (s.phone ?? "") || edit.email !== (s.email ?? "") || edit.address !== (s.address ?? "") || edit.notes !== (s.notes ?? "");
   const typeName = (k: string) => templates.find((t) => t.key === k)?.name ?? k;
   const otherTypes = templates.filter((t) => !s.business_types.includes(t.key));
 
   const saveDetails = () => {
     const bad = businessNameError(edit.name, "shop name") ?? amountError(edit.monthlyFee, { max: 1_000_000 }) ?? phoneError(edit.phone)
-      ?? emailError(edit.email, false) ?? addressError(edit.address);
+      ?? emailError(edit.email, false) ?? addressError(edit.address)      ?? (/^[0-9]{1,6}$/.test(edit.extraLogins) && /^[0-9]{1,7}$/.test(edit.extraUnits) ? null : "Extra logins and pieces are whole numbers (0 for none)");
     if (bad) return toast.error(bad);
-    void update({ name: edit.name.trim().replace(/\s+/g, " "), plan: edit.plan, monthly_fee: Number(edit.monthlyFee || 0), phone: normalizePhone(edit.phone),
+    void update({ name: edit.name.trim().replace(/\s+/g, " "), extra_logins: Number(edit.extraLogins), extra_units: Number(edit.extraUnits), monthly_fee: Number(edit.monthlyFee || 0), phone: normalizePhone(edit.phone),
                   email: normalizeEmail(edit.email), address: edit.address.trim(), notes: edit.notes }, "Shop saved");
   };
 
@@ -153,15 +156,16 @@ export default function ShopDetail() {
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Panel title="Plan and details" actions={
+        <Panel title="Subscription and details" actions={
           <button className={goldButtonClass} disabled={!dirty || busy} onClick={saveDetails}>{busy ? "Saving..." : "Save"}</button>
         }>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Shop name" className="sm:col-span-2"><input className={inputClass} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
-            <Field label="Plan" hint={PLANS.find((p) => p.key === edit.plan)?.limits}>
-              <select className={inputClass} value={edit.plan} onChange={(e) => setEdit({ ...edit, plan: e.target.value as Plan })}>
-                {PLANS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
-              </select>
+            <Field label="Extra logins (add-on)" hint={`${d.people.filter((p) => p.is_active && p.role !== "support").length} in use of ${4 * openBranches + Number(edit.extraLogins || 0)}`}>
+              <input className={monoInputClass} inputMode="numeric" value={edit.extraLogins} onChange={(e) => setEdit({ ...edit, extraLogins: e.target.value })} />
+            </Field>
+            <Field label="Extra pieces (add-on, 500 a pack)" hint={`${d.usage.units.toLocaleString("en-IN")} in use of ${(600 * openBranches + Number(edit.extraUnits || 0)).toLocaleString("en-IN")}`}>
+              <input className={monoInputClass} inputMode="numeric" value={edit.extraUnits} onChange={(e) => setEdit({ ...edit, extraUnits: e.target.value })} />
             </Field>
             <Field label="Monthly fee (₹)">
               <input className={monoInputClass} inputMode="decimal" value={edit.monthlyFee} onChange={(e) => setEdit({ ...edit, monthlyFee: e.target.value })} />

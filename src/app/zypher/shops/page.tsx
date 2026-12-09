@@ -149,7 +149,7 @@ export default function ZypherShops() {
             <tr>
               <th className="px-4 py-3">Shop</th>
               <th className="px-4 py-3">Business</th>
-              <th className="px-4 py-3">Plan</th>
+              <th className="px-4 py-3">Fee</th>
               <th className="px-4 py-3">Billing</th>
               <th className="px-4 py-3">Paid until</th>
               <th className="px-4 py-3 text-right">Branches</th>
@@ -194,10 +194,7 @@ export default function ZypherShops() {
                     {s.business_types.map((t) => typeNames[t] ?? t).join(", ")}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="capitalize">{s.plan}</span>
-                    <div className="text-xs text-muted-foreground">
-                      {rupees(s.monthly_fee)}/month
-                    </div>
+                    {rupees(s.monthly_fee)}/month
                   </td>
                   <td className="px-4 py-3">
                     <BillingBadge shop={s} />
@@ -254,9 +251,9 @@ export default function ZypherShops() {
               </p>
               <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3 text-[13px]">
                 <div>
-                  <p className="text-muted-foreground">Plan</p>
+                  <p className="text-muted-foreground">Subscription</p>
                   <p className="mt-0.5 font-medium capitalize">
-                    {shop.plan} · {rupees(shop.monthly_fee)}/month
+                    {shop.branches} branch{shop.branches === 1 ? "" : "es"} · {rupees(shop.monthly_fee)}/month
                   </p>
                 </div>
                 <div>

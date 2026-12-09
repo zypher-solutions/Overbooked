@@ -1,5 +1,6 @@
 "use client";
 
+import imageCompression from "browser-image-compression";
 import { createClient } from "@/lib/supabase/client";
 import { errorText } from "./format";
 import type { Charge, Check, Customer, Payment, Rental, RentalAddOn, RentalDocument, RentalLine, Reservation } from "./types";
@@ -60,8 +61,10 @@ export async function photoUrls(paths: string[]) {
 export async function uploadPhotos(shopId: string, rentalId: string, unitId: string, phase: "pickup" | "return", files: File[]) {
   const supabase = createClient();
   const paths: string[] = [];
-  for (const [i, file] of files.entries()) {
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  for (const [i, original] of files.entries()) {
+    // phone photos are 2-5 MB: shrink like product photos, a little larger so damage stays visible
+    const file = await imageCompression(original, { maxSizeMB: 0.4, maxWidthOrHeight: 1600, useWebWorker: true });
+    const ext = (original.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
     const path = `${shopId}/${rentalId}/${unitId}-${phase}-${Date.now()}-${i}.${ext}`;
     const { error } = await supabase.storage.from("rental_photos").upload(path, file, { contentType: file.type || "image/jpeg" });
     if (error) throw new Error("Could not upload a photo: " + error.message);

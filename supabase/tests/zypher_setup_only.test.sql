@@ -61,10 +61,7 @@ SELECT throws_ok($$ DELETE FROM business_templates WHERE key = 'resort' $$, '425
 SELECT is((SELECT count(*) FROM business_templates WHERE key = 'resort'), 1::bigint, 'but the business type is still there');
 
 -- branch and staff changes name the shop, are checked each time, and are logged
-SELECT throws_like($$ SELECT public.setup_save_branch('5a000000-0000-0000-0000-000000000002', NULL, '{"name":"Over the limit"}') $$, 'Your Starter plan allows 1%', 'the plan''s branch limit applies to Zypher too');
-SELECT pg_temp.as_postgres();
-UPDATE shops SET plan = 'business' WHERE id = '5a000000-0000-0000-0000-000000000002';
-SELECT pg_temp.act_as(:zypher);
+SELECT lives_ok($$ SELECT public.setup_save_branch('5a000000-0000-0000-0000-000000000002', NULL, '{"name":"Second branch"}') $$,'branches open freely, for Zypher too');
 SELECT lives_ok($$ SELECT public.setup_save_branch('5a000000-0000-0000-0000-000000000002', NULL, '{"name":"Zypher test branch","phone":"9000000000"}') $$, 'adds a branch to a shop');
 SELECT cmp_ok((SELECT count(*) FROM audit_log WHERE action = 'setup_insert' AND table_name = 'branches' AND shop_id = '5a000000-0000-0000-0000-000000000002'), '>', 0::bigint,
   'the new branch is in the audit log');

@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/cron/handover-photos", "schedule": "0 21 * * *" }]
+}

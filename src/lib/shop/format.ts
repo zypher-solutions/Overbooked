@@ -155,3 +155,10 @@ export function errorText(e: unknown) {
   if (/JWT|session/i.test(msg)) return "Your session ended. Please sign in again.";
   return msg || "Something went wrong.";
 }
+
+// One plan (migrations 055, 056): each open branch brings 4 logins and 600 pieces; add-ons add to them.
+// shortcut: copy of shop_limit() in 20261101000056_branches_open_freely.sql for display only (the database enforces it); change both together
+export function shopLimits(s: { extra_logins: number; extra_units: number }, openBranches: number) {
+  const n = Math.max(1, openBranches);
+  return { logins: 4 * n + s.extra_logins, units: 600 * n + s.extra_units };
+}

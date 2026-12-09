@@ -3,7 +3,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET search_path = public, extensions;
-SELECT plan(46);
+SELECT plan(47);
 
 \set zypher '''aaaaaaaa-0000-0000-0000-000000000001'''
 \set bridal_owner '''aaaaaaaa-0000-0000-0000-000000000011'''
@@ -124,11 +124,12 @@ SELECT is(public.set_unit_status((SELECT id FROM units WHERE code = 'BR-001-M-2'
           'a piece can now go for alteration');
 
 -- ===========================================================================
--- Plan limits
+-- Subscription limits (one plan, migration 055)
 -- ===========================================================================
 SELECT pg_temp.as_postgres();
-SELECT throws_like($$ INSERT INTO branches (shop_id, name, slug) VALUES ('5a000000-0000-0000-0000-000000000002', 'Second', 'second') $$,
-  'Your Starter plan allows 1 active branch%', 'starter plan: one branch');
+SELECT lives_ok($$ INSERT INTO branches (shop_id, name, slug) VALUES ('5a000000-0000-0000-0000-000000000002', 'Second', 'second') $$,
+  'a second branch opens freely');
+SELECT is(shop_limit('5a000000-0000-0000-0000-000000000002', 'logins'), 8, 'and brings 4 more logins');
 
 -- ===========================================================================
 -- Zypher console
@@ -145,8 +146,8 @@ SELECT is((SELECT array_agg(template_key ORDER BY template_key) FROM categories 
 SELECT is((SELECT count(*) FROM add_ons a JOIN shops s ON s.id = a.shop_id WHERE s.slug = 'hill-stay'), 6::bigint,
           'default add-ons from both templates');
 SELECT pg_temp.act_as(:zypher);
-SELECT throws_like($$ SELECT public.update_shop('5a000000-0000-0000-0000-000000000001', '{"plan": "starter"}') $$,
-  'The shop has 2 active branches%', 'cannot downgrade below what the shop uses');
+SELECT throws_like($$ SELECT public.update_shop('5a000000-0000-0000-0000-000000000001', '{"extra_logins": -1}') $$,
+  'Extra logins and pieces cannot be negative', 'add-ons cannot be negative');
 SELECT lives_ok($$ SELECT public.update_shop('5a000000-0000-0000-0000-000000000002', '{"monthly_fee": 749, "settings": {"features": {"sets": true}}}') $$,
   'Zypher changes the fee and switches a feature on');
 SELECT is((public.shop_detail('5a000000-0000-0000-0000-000000000002') -> 'shop' ->> 'monthly_fee')::numeric, 749.00, 'the new fee is saved');

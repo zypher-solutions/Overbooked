@@ -32,7 +32,8 @@ export interface Shop {
   name: string;
   slug: string;
   token_prefix: string;
-  plan: "starter" | "pro" | "business";
+  extra_logins: number;
+  extra_units: number;
   status: "active" | "suspended";
   paid_until: string | null;
   monthly_fee: number;
@@ -102,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // the shop and the role are asked together, not one after the other
       const roleCall = profileData.is_active === false ? Promise.resolve({ data: null }) : supabase.rpc("get_my_role");
       const { data: shopData } = shopId
-        ? await supabase.from("shops").select("id, name, slug, token_prefix, business_types, phone, email, address, city, state, pincode, gstin, logo_url, timezone, plan, status, paid_until, monthly_fee, settings, created_at").eq("id", shopId).maybeSingle()
+        ? await supabase.from("shops").select("id, name, slug, token_prefix, business_types, phone, email, address, city, state, pincode, gstin, logo_url, timezone, extra_logins, extra_units, status, paid_until, monthly_fee, settings, created_at").eq("id", shopId).maybeSingle()
         : { data: null };
       if (!mounted) return;
       // a suspended shop locks out its people; Zypher staff can still open it

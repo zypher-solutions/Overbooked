@@ -9,9 +9,9 @@ import { createShopWithOwner } from "@/app/actions/zypher";
 import { cn } from "@/lib/utils";
 import { addressError, amountError, businessNameError, emailError, normalizeEmail, normalizePhone, personNameError, phoneError, prefixError, slugError } from "@/lib/validate";
 import { Field, goldButtonClass, ghostButtonClass, inputClass, monoInputClass } from "@/components/overbooked/primitives";
-import { FEATURE_LABELS, PLANS, PageHeader, Panel, fmtInterval, rupees, type Plan, type Template } from "@/components/zypher/kit";
+import { FEATURE_LABELS, PageHeader, Panel, fmtInterval, rupees, type Template } from "@/components/zypher/kit";
 
-const STEPS = ["Business type", "Shop and plan", "Branch and owner", "Review"];
+const STEPS = ["Business type", "Shop", "Branch and owner", "Review"];
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 // "Kalyani Bridal Studio" -> KBS, "Kalyani" -> KAL
@@ -23,7 +23,7 @@ const prefixFrom = (name: string) => {
 
 const empty = {
   businessTypes: [] as string[],
-  name: "", slug: "", tokenPrefix: "", plan: "starter" as Plan, monthlyFee: "",
+  name: "", slug: "", tokenPrefix: "", monthlyFee: "1099",
   phone: "", email: "", address: "",
   branchName: "Main", ownerName: "", ownerEmail: "",
 };
@@ -124,7 +124,7 @@ export default function NewShop() {
 
   return (
     <>
-      <PageHeader title="New shop" subtitle="Set up a client: business types, plan, first branch and the owner's invite." />
+      <PageHeader title="New shop" subtitle="Set up a client: business types, first branch and the owner's invite." />
 
       <ol className="mb-5 flex flex-wrap gap-2 text-xs">
         {STEPS.map((label, i) => (
@@ -183,21 +183,9 @@ export default function NewShop() {
               <input className={monoInputClass} maxLength={6} value={form.tokenPrefix} onBlur={() => leave("tokenPrefix")}
                 onChange={(e) => { setTouched({ ...touched, prefix: true }); set({ tokenPrefix: e.target.value.toUpperCase().replace(/[^A-Z]/g, "") }); }} />
             </Field>
-            <Field label="Monthly fee (₹)" hint="As agreed with the client" error={err("monthlyFee")}>
+            <Field label="Monthly fee (₹)" hint="₹1,099 per branch, billed yearly; year 1 (₹17,999) is billed as setup" error={err("monthlyFee")}>
               <input className={monoInputClass} inputMode="decimal" value={form.monthlyFee} onBlur={() => leave("monthlyFee")} onChange={(e) => set({ monthlyFee: e.target.value })} />
             </Field>
-            <div className="sm:col-span-2">
-              <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Plan</span>
-              <div className="grid gap-2 sm:grid-cols-3">
-                {PLANS.map((p) => (
-                  <button key={p.key} type="button" onClick={() => set({ plan: p.key })} aria-pressed={form.plan === p.key}
-                    className={cn("rounded-lg border p-3 text-left", form.plan === p.key ? "border-gold ring-2 ring-gold/30" : "border-border hover:border-gold/40")}>
-                    <span className="font-medium">{p.label}</span>
-                    <span className="block text-xs text-muted-foreground">{p.limits}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
             <Field label="Shop phone" hint="10-digit mobile number" error={err("phone")}><input className={inputClass} inputMode="tel" maxLength={16} value={form.phone} onBlur={() => leave("phone")} onChange={(e) => set({ phone: e.target.value })} /></Field>
             <Field label="Shop email" error={err("email")}><input className={inputClass} inputMode="email" autoCapitalize="none" maxLength={254} value={form.email} onBlur={() => { leave("email"); set({ email: normalizeEmail(form.email) }); }} onChange={(e) => set({ email: e.target.value })} /></Field>
             <Field label="Address" className="sm:col-span-2" error={err("address")}><input className={inputClass} maxLength={220} value={form.address} onBlur={() => leave("address")} onChange={(e) => set({ address: e.target.value })} /></Field>
@@ -208,7 +196,7 @@ export default function NewShop() {
       {step === 2 && (
         <Panel>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="First branch" hint="More branches can be added later, within the plan" className="sm:col-span-2" error={err("branchName")}>
+            <Field label="First branch" hint="Each open branch brings 4 logins and 600 pieces; the owner can open more later" className="sm:col-span-2" error={err("branchName")}>
               <input className={inputClass} maxLength={40} value={form.branchName} onBlur={() => leave("branchName")} onChange={(e) => set({ branchName: e.target.value })} />
             </Field>
             <Field label="Owner name" error={err("ownerName")}><input className={inputClass} maxLength={60} value={form.ownerName} onBlur={() => leave("ownerName")} onChange={(e) => set({ ownerName: e.target.value })} /></Field>
@@ -225,7 +213,7 @@ export default function NewShop() {
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
             <Row label="Shop">{form.name} <span className="font-mono text-xs text-muted-foreground">({form.slug})</span></Row>
             <Row label="Business types">{chosen.map((t) => t.name).join(", ")}</Row>
-            <Row label="Plan">{PLANS.find((p) => p.key === form.plan)?.label} · {rupees(Number(form.monthlyFee || 0))}/month</Row>
+            <Row label="Fee">{rupees(Number(form.monthlyFee || 0))}/month, billed yearly · 4 logins and 600 pieces per branch</Row>
             <Row label="Booking numbers">{form.tokenPrefix}-{new Date().getFullYear()}-0001</Row>
             <Row label="First branch">{form.branchName}</Row>
             <Row label="Owner">{form.ownerName} · {form.ownerEmail}</Row>
