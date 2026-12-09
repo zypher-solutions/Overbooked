@@ -54,11 +54,11 @@ SELECT is((SELECT count(*) FROM products WHERE name = 'hacked'), 0::bigint, '...
 
 -- ===== a shop's own owner: no platform powers =====
 SELECT pg_temp.act_as(:bridal_owner);
-SELECT throws_like($$ SELECT public.update_shop('5a000000-0000-0000-0000-000000000001', '{"plan":"business"}') $$, 'Only Zypher can do this', 'an owner cannot change their own plan');
+SELECT throws_like($$ SELECT public.update_shop('5a000000-0000-0000-0000-000000000001', '{"extra_units":9000}') $$, 'Only Zypher can do this', 'an owner cannot raise their own limits');
 SELECT throws_like($$ SELECT public.record_shop_payment('5a000000-0000-0000-0000-000000000001', 1, CURRENT_DATE, CURRENT_DATE, 'cash', 'x', 'subscription') $$, 'Only Zypher can do this', 'an owner cannot record Zypher billing');
 SELECT throws_like($$ SELECT public.setup_branches('5a000000-0000-0000-0000-000000000002') $$, 'Only Zypher or the shop owner can do this', 'an owner cannot read another shop''s setup');
 SELECT throws_like($$ SELECT public.setup_set_person('5a000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000013', '{"role":"support"}') $$, 'A Zypher support login can only%', 'an owner cannot make staff a Zypher support login');
-SELECT throws_ok($$ UPDATE shops SET plan = 'business' WHERE id = '5a000000-0000-0000-0000-000000000001' $$, '42501', NULL, 'nor edit the shop row directly');
+SELECT throws_ok($$ UPDATE shops SET extra_units = 9000 WHERE id = '5a000000-0000-0000-0000-000000000001' $$, '42501', NULL, 'nor edit the shop row directly');
 SELECT throws_ok($$ INSERT INTO staff_invites (shop_id, email, role) VALUES ('5a000000-0000-0000-0000-000000000001', 'x@x.test', 'owner') $$, '42501', NULL, 'nor invite people');
 SELECT throws_ok($$ UPDATE profiles SET role = 'super_admin', shop_id = NULL WHERE id = 'aaaaaaaa-0000-0000-0000-000000000011' $$, '42501', NULL, 'nor make themselves Zypher');
 SELECT throws_ok($$ DELETE FROM audit_log $$, '42501', NULL, 'cannot delete the audit log');

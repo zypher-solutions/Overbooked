@@ -4,15 +4,19 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useShop } from "@/lib/shop/ShopContext";
-import { METHOD_LABELS, fmtDate, rupees, todayLocal } from "@/lib/shop/format";
+import { METHOD_LABELS, fmtDate, rupees, shopLimits, todayLocal } from "@/lib/shop/format";
 import { Panel, StatusBadge } from "./ui";
-
-const PLAN_LIMITS: Record<string, string> = {
-  starter: "1 branch, 3 logins", pro: "Up to 3 branches, any number of logins", business: "No limits",
-};
 
 interface ShopPayment { id: string; receipt_no: string; kind: string; amount: number; paid_on: string; period_to: string | null; method: string }
 interface Platform { company_name: string; phone: string | null; email: string | null; bank_details: string | null }
+
+function planText(s: { extra_logins: number; extra_units: number }, openBranches: number) {
+  const l = shopLimits(s, openBranches);
+  const extras = [s.extra_logins ? `${s.extra_logins} extra logins` : "", s.extra_units ? `${s.extra_units.toLocaleString("en-IN")} extra pieces` : ""]
+    .filter(Boolean).join(" and ");
+  return `${openBranches} open branch${openBranches === 1 ? "" : "es"}: ${l.logins} logins, ${l.units.toLocaleString("en-IN")} pieces of stock`
+    + (extras ? ` (includes ${extras})` : "") + ". Each branch adds 4 logins and 600 pieces. Need more? Ask Zypher for an add-on.";
+}
 
 function daysUntil(isoDate: string, today: string) {
   return Math.round((Date.parse(isoDate) - Date.parse(today)) / 86_400_000);
@@ -20,7 +24,7 @@ function daysUntil(isoDate: string, today: string) {
 
 // The owner's view of their Overbooked subscription: plan, paid until, payments, where to pay.
 export function SubscriptionPanel() {
-  const { shop, tz } = useShop();
+  const { shop, tz, activeBranches } = useShop();
   const [payments, setPayments] = useState<ShopPayment[]>([]);
   const [platform, setPlatform] = useState<Platform | null>(null);
 
@@ -44,8 +48,8 @@ export function SubscriptionPanel() {
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <p className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground">Plan</p>
-          <p className="font-medium capitalize">{shop.plan}</p>
-          <p className="text-xs text-muted-foreground">{PLAN_LIMITS[shop.plan]}</p>
+          <p className="font-medium">Every feature</p>
+          <p className="text-xs text-muted-foreground">{planText(shop, activeBranches.length)}</p>
         </div>
         <div>
           <p className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground">Paid until</p>
@@ -59,6 +63,7 @@ export function SubscriptionPanel() {
         <div>
           <p className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground">Monthly fee</p>
           <p className="font-medium">{fee ? rupees(fee) : "—"}</p>
+          {fee ? <p className="text-xs text-muted-foreground">Billed yearly ({rupees(fee * 12)} a year)</p> : null}
         </div>
       </div>
       {platform?.bank_details ? (

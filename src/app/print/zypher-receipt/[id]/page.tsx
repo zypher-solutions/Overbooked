@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 
 interface Receipt {
   receipt_no: string; kind: string; amount: number; paid_on: string; period_to: string | null; method: string; note: string | null;
-  shops: { name: string; address: string | null; phone: string | null; gstin: string | null; plan: string } | null;
+  shops: { name: string; address: string | null; phone: string | null; gstin: string | null } | null;
 }
 interface Platform { company_name: string; address: string | null; gstin: string | null; phone: string | null; email: string | null }
 
@@ -24,7 +24,7 @@ export default function ZypherReceipt() {
   useEffect(() => {
     const supabase = createClient();
     void Promise.all([
-      supabase.from("shop_payments").select("receipt_no, kind, amount, paid_on, period_to, method, note, shops(name, address, phone, gstin, plan)").eq("id", id).maybeSingle(),
+      supabase.from("shop_payments").select("receipt_no, kind, amount, paid_on, period_to, method, note, shops(name, address, phone, gstin)").eq("id", id).maybeSingle(),
       supabase.from("platform_settings").select("company_name, address, gstin, phone, email").maybeSingle(),
     ]).then(([p, s]) => {
       if (!p.data) setMissing(true);
@@ -69,7 +69,7 @@ export default function ZypherReceipt() {
             <tr className="border-b">
               <td className="py-2">
                 {r.kind === "installation" ? "Overbooked: one-time installation and setup"
-                  : r.kind === "subscription" ? `Overbooked subscription (${r.shops?.plan ?? ""} plan)${r.period_to ? `, up to ${day(r.period_to)}` : ""}`
+                  : r.kind === "subscription" ? `Overbooked subscription${r.period_to ? `, up to ${day(r.period_to)}` : ""}`
                   : "Overbooked"}
                 {r.note ? <span className="block text-gray-600">{r.note}</span> : null}
               </td>

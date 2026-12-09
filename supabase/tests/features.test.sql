@@ -4,7 +4,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET search_path = public, extensions;
-SELECT plan(35);
+SELECT plan(36);
 
 \set zypher '''aaaaaaaa-0000-0000-0000-000000000001'''
 \set bridal_owner '''aaaaaaaa-0000-0000-0000-000000000011'''
@@ -165,15 +165,19 @@ SELECT throws_like($$ SELECT public.setup_set_person('5a000000-0000-0000-0000-00
 SELECT pg_temp.as_postgres();
 INSERT INTO staff_invites (shop_id, email, role, branch_id) VALUES
   ('5a000000-0000-0000-0000-000000000002', 'third@groom.test', 'staff', 'b0000000-0000-0000-0000-000000000003'),
-  ('5a000000-0000-0000-0000-000000000002', 'fourth@groom.test', 'staff', 'b0000000-0000-0000-0000-000000000003');
+  ('5a000000-0000-0000-0000-000000000002', 'fourth@groom.test', 'staff', 'b0000000-0000-0000-0000-000000000003'),
+  ('5a000000-0000-0000-0000-000000000002', 'fifth@groom.test', 'staff', 'b0000000-0000-0000-0000-000000000003');
 INSERT INTO auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
 VALUES ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'third@groom.test', '{"full_name": "Third"}');
 SELECT is((SELECT array[role, shop_id::text, branch_id::text, is_active::text] FROM profiles WHERE full_name = 'Third'),
           array['staff', '5a000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000003', 'true'],
           'an invited login joins its shop, role and branch');
-SELECT throws_like($$ INSERT INTO auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
+SELECT lives_ok($$ INSERT INTO auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
     VALUES ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'fourth@groom.test', '{}') $$,
-  'Your Starter plan allows 3 staff logins%', 'starter plan: a 4th login is refused');
+  'one paid branch: a 4th login joins');
+SELECT throws_like($$ INSERT INTO auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
+    VALUES ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'fifth@groom.test', '{}') $$,
+  'Your subscription covers 4 logins%', 'one paid branch: a 5th login is refused');
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -4,30 +4,30 @@
 --
 -- Logins (local only, never reuse elsewhere), all with password  Overbooked-Demo-2026!
 --   zypher@overbooked.test   super_admin (Zypher; starts inside Kalyani Bridal)
---   owner@bridal.test        owner    Kalyani Bridal (Pro plan, 2 branches)
+--   owner@bridal.test        owner    Kalyani Bridal (2 branches)
 --   manager@bridal.test      manager  Kalyani Bridal, MG Road branch
 --   staff@bridal.test        staff    Kalyani Bridal, MG Road branch
 --   support@bridal.test      support  Zypher's login for Kalyani Bridal only (owner-like inside that shop, no money corrections)
---   owner@groom.test         owner    Raja Groom Wear (Starter)
+--   owner@groom.test         owner    Raja Groom Wear
 --   staff@groom.test         staff    Raja Groom Wear
---   owner@resort.test        owner    Green Valley Resort (Starter)
+--   owner@resort.test        owner    Green Valley Resort
 --   staff@resort.test        staff    Green Valley Resort
---   owner@car.test           owner    Kochi Drive Cars (Starter)
+--   owner@car.test           owner    Kochi Drive Cars
 --   staff@car.test           staff    Kochi Drive Cars
---   owner@bike.test          owner    Munnar Bike Rentals (Starter)
+--   owner@bike.test          owner    Munnar Bike Rentals
 --   staff@bike.test          staff    Munnar Bike Rentals
 --
 -- Id scheme: shops 5a..0N, branches b0..0N, categories c0..0N, products d0.., variations e0.., users aa..
 
 -- ---- shops ----
-INSERT INTO public.shops (id, name, slug, token_prefix, business_types, plan, monthly_fee, phone, address, paid_until, settings) VALUES
-  ('5a000000-0000-0000-0000-000000000001', 'Kalyani Bridal', 'kalyani-bridal', 'KAL', ARRAY['clothing'], 'pro', 899, '9000000001', 'MG Road, Kochi', CURRENT_DATE + 30, '{}'),
-  ('5a000000-0000-0000-0000-000000000002', 'Raja Groom Wear', 'raja-groom', 'RAJ', ARRAY['clothing'], 'starter', 599, '9000000002', 'Broadway, Kochi', CURRENT_DATE + 30, '{}'),
-  ('5a000000-0000-0000-0000-000000000003', 'Green Valley Resort', 'green-valley', 'GVR', ARRAY['resort'], 'starter', 599, '9000000003', 'Vythiri, Wayanad', CURRENT_DATE + 30,
+INSERT INTO public.shops (id, name, slug, token_prefix, business_types, monthly_fee, phone, address, paid_until, settings) VALUES
+  ('5a000000-0000-0000-0000-000000000001', 'Kalyani Bridal', 'kalyani-bridal', 'KAL', ARRAY['clothing'], 899, '9000000001', 'MG Road, Kochi', CURRENT_DATE + 30, '{}'),
+  ('5a000000-0000-0000-0000-000000000002', 'Raja Groom Wear', 'raja-groom', 'RAJ', ARRAY['clothing'], 599, '9000000002', 'Broadway, Kochi', CURRENT_DATE + 30, '{}'),
+  ('5a000000-0000-0000-0000-000000000003', 'Green Valley Resort', 'green-valley', 'GVR', ARRAY['resort'], 599, '9000000003', 'Vythiri, Wayanad', CURRENT_DATE + 30,
    '{"check_in_time": "14:00", "check_out_time": "11:00"}'),
-  ('5a000000-0000-0000-0000-000000000004', 'Kochi Drive Cars', 'kochi-drive', 'KDC', ARRAY['car'], 'starter', 599, '9000000004', 'Edappally, Kochi', CURRENT_DATE + 30,
+  ('5a000000-0000-0000-0000-000000000004', 'Kochi Drive Cars', 'kochi-drive', 'KDC', ARRAY['car'], 599, '9000000004', 'Edappally, Kochi', CURRENT_DATE + 30,
    '{"grace_minutes": 60, "require_licence": true}'),
-  ('5a000000-0000-0000-0000-000000000005', 'Munnar Bike Rentals', 'munnar-bikes', 'MBR', ARRAY['bike'], 'starter', 599, '9000000005', 'Old Munnar', CURRENT_DATE - 3,
+  ('5a000000-0000-0000-0000-000000000005', 'Munnar Bike Rentals', 'munnar-bikes', 'MBR', ARRAY['bike'], 599, '9000000005', 'Old Munnar', CURRENT_DATE - 3,
    '{"grace_minutes": 30}');
 
 INSERT INTO public.branches (id, shop_id, name, slug, address, phone) VALUES

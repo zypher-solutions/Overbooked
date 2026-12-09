@@ -30,7 +30,6 @@ import {
 } from "@/components/ui/alert-dialog";
 
 // ---- shapes returned by the console functions ----
-export type Plan = "starter" | "pro" | "business";
 
 export interface OverviewRow {
   shop_id: string;
@@ -38,7 +37,6 @@ export interface OverviewRow {
   slug: string;
   token_prefix: string;
   business_types: string[];
-  plan: Plan;
   status: "active" | "suspended";
   phone: string | null;
   monthly_fee: number;
@@ -77,12 +75,6 @@ export interface Template {
   default_add_ons: { name: string; basis: string; amount: number }[];
   sort: number;
 }
-
-export const PLANS: { key: Plan; label: string; limits: string }[] = [
-  { key: "starter", label: "Starter", limits: "1 branch, 3 logins" },
-  { key: "pro", label: "Pro", limits: "3 branches, unlimited logins" },
-  { key: "business", label: "Business", limits: "No limits" },
-];
 
 export const FEATURE_LABELS: Record<string, string> = {
   sets: "Sets (bundle of pieces)",

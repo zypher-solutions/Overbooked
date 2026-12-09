@@ -9,7 +9,7 @@ import { usernameNameError } from "@/lib/username";
 import { addStaffByUsername, inviteStaff, newInviteLink, resetStaffPassword } from "@/app/actions/staff";
 import { useShop } from "@/lib/shop/ShopContext";
 import { useAuth } from "@/lib/overbooked/AuthContext";
-import { fmtDateTime } from "@/lib/shop/format";
+import { fmtDateTime, shopLimits } from "@/lib/shop/format";
 import { ConfirmDialog } from "@/components/overbooked/ConfirmDialog";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -19,8 +19,6 @@ import {
 type Role = "owner" | "manager" | "staff" | "support";
 const ROLES: Role[] = ["owner", "manager", "staff"];
 const ROLE_LABELS: Record<Role, string> = { owner: "Owner", manager: "Manager", staff: "Staff", support: "Zypher support" };
-// shortcut: copy of plan_limit(…, 'logins') in 20261101000000_platform.sql, only for the header text (the database enforces the real limit); change both together
-const PLAN_LOGINS: Record<string, number> = { starter: 3 };
 
 interface Person {
   id: string; full_name: string; role: Role; branch_id: string | null; is_active: boolean;
@@ -150,7 +148,7 @@ function StaffManagement() {
   if (!isRealOwner) return <Panel><p className="text-sm text-muted-foreground">Only the shop owner can manage staff.</p></Panel>;
 
   const openBranches = branches.filter((b) => b.is_active);
-  const loginLimit = PLAN_LOGINS[shop.plan];
+  const loginLimit = shopLimits(shop, openBranches.length).logins;
   const loginsUsed = (people ?? []).filter((p) => p.is_active && p.role !== "support").length;
   const byUsername = invite.mode === "username";
   const roles: Role[] = byUsername ? ["manager", "staff"] : ROLES;   // an owner always logs in with a real email
@@ -216,7 +214,7 @@ function StaffManagement() {
   return (
     <div className="space-y-5">
       <PageHeader title="Staff management"
-        subtitle={`${initial(shop.plan)} plan · ${loginsUsed}${loginLimit ? ` of ${loginLimit}` : ""} logins in use`} />
+        subtitle={`${loginsUsed} of ${loginLimit} logins in use`} />
 
       <Panel title={<span className="flex items-center gap-2"><UserPlus className="h-4 w-4 text-gold" aria-hidden="true" /> Add a person</span>}>
         <div role="radiogroup" aria-label="How they log in" className="mb-3 inline-flex rounded-lg border border-border p-0.5 text-sm">
@@ -365,6 +363,3 @@ function StaffManagement() {
   );
 }
 
-function initial(plan: string) {
-  return plan.charAt(0).toUpperCase() + plan.slice(1);
-}
