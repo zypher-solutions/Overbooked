@@ -8,6 +8,7 @@ import { LifeBuoy, Pause, Play, UserPlus, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { shopLimits } from "@/lib/shop/format";
 import { Field, StatusBadge, SummaryCard, goldButtonClass, ghostButtonClass, inputClass, monoInputClass } from "@/components/overbooked/primitives";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -104,6 +105,7 @@ export default function ShopDetail() {
   const s = d.shop;
   // limits follow the open branches (migration 056)
   const openBranches = Math.max(1, d.branches.filter((b) => b.is_active).length);
+  const capacity = shopLimits({ extra_logins: Number(edit.extraLogins || 0), extra_units: Number(edit.extraUnits || 0) }, openBranches);
   const dirty = edit.name !== s.name || Number(edit.extraLogins) !== s.extra_logins
     || Number(edit.extraUnits) !== s.extra_units || Number(edit.monthlyFee) !== Number(s.monthly_fee)
     || edit.phone !== (s.phone ?? "") || edit.email !== (s.email ?? "") || edit.address !== (s.address ?? "") || edit.notes !== (s.notes ?? "");
@@ -161,10 +163,10 @@ export default function ShopDetail() {
         }>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Shop name" className="sm:col-span-2"><input className={inputClass} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
-            <Field label="Extra logins (add-on)" hint={`${d.people.filter((p) => p.is_active && p.role !== "support").length} in use of ${4 * openBranches + Number(edit.extraLogins || 0)}`}>
+            <Field label="Extra logins (add-on)" hint={`${d.people.filter((p) => p.is_active && p.role !== "support").length} in use of ${capacity.logins}`}>
               <input className={monoInputClass} inputMode="numeric" value={edit.extraLogins} onChange={(e) => setEdit({ ...edit, extraLogins: e.target.value })} />
             </Field>
-            <Field label="Extra pieces (add-on, 500 a pack)" hint={`${d.usage.units.toLocaleString("en-IN")} in use of ${(600 * openBranches + Number(edit.extraUnits || 0)).toLocaleString("en-IN")}`}>
+            <Field label="Extra pieces (add-on, 500 a pack)" hint={`${d.usage.units.toLocaleString("en-IN")} in use of ${capacity.units.toLocaleString("en-IN")}`}>
               <input className={monoInputClass} inputMode="numeric" value={edit.extraUnits} onChange={(e) => setEdit({ ...edit, extraUnits: e.target.value })} />
             </Field>
             <Field label="Monthly fee (₹)">

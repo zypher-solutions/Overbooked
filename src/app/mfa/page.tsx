@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { syncShopDevice } from "@/lib/overbooked/device";
 import { goldButtonClass, inputClass } from "@/components/overbooked/primitives";
 
 // Two-step sign-in with an authenticator app (TOTP). Zypher staff and Zypher support logins must pass it;
@@ -20,7 +21,16 @@ export default function MfaPage() {
   const started = useRef(false); // development mode runs effects twice; setting up an authenticator must happen once
 
   const done = async () => {
-    await supabase.auth.refreshSession(); // the new session carries the second step
+    const { error } = await supabase.auth.refreshSession();
+    if (error) throw error;
+    const device = await syncShopDevice(true);
+    if (device === "mfa") throw new Error("Two-step sign-in could not be verified. Try again.");
+    if (device !== "ok") {
+      await supabase.auth.signOut({ scope: "local" });
+      window.location.replace(`/login?device=${device}`);
+      return;
+    }
+    await supabase.rpc("log_account_event", { p_kind: "signed_in" }).then(() => undefined, () => undefined);
     const { data: isZypher } = await supabase.rpc("is_platform_admin");
     window.location.href = isZypher ? "/zypher" : "/";
   };
@@ -30,7 +40,7 @@ export default function MfaPage() {
     started.current = true;
     void (async () => {
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (aal?.currentLevel === "aal2") return void (window.location.href = "/");
+      if (aal?.currentLevel === "aal2") { await done(); return; }
       const { data: factors } = await supabase.auth.mfa.listFactors();
       const verified = factors?.totp?.[0]; // listFactors lists verified factors here
       if (verified) { setFactorId(verified.id); setState("verify"); return; }
@@ -41,7 +51,9 @@ export default function MfaPage() {
       setSetup({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
       setFactorId(data.id);
       setState("enrol");
-    })();
+    })().catch(() => toast.error("Could not finish two-step sign-in. Reload and try again."));
+    // The initial session is checked once, including in development Strict Mode.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase]);
 
   const submit = async (e: React.FormEvent) => {
@@ -49,12 +61,10 @@ export default function MfaPage() {
     if (!/^\d{6}$/.test(code)) return toast.error("Enter the 6 digits from your app.");
     setBusy(true);
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
-    setBusy(false);
-    if (error) { setCode(""); return toast.error("That code did not work. Check the time on your phone and try the next code."); }
-    toast.success("Signed in with two steps.");
-    // the shop's activity log (a sign-in already logged by the sign-in screen is not logged twice)
-    await supabase.rpc("log_account_event", { p_kind: "signed_in" }).then(() => undefined, () => undefined);
-    await done();
+    if (error) { setBusy(false); setCode(""); return toast.error("That code did not work. Check the time on your phone and try the next code."); }
+    try { await done(); }
+    catch { toast.error("Could not finish sign-in. Try again."); }
+    finally { setBusy(false); }
   };
 
   const signOut = async () => { await supabase.auth.signOut({ scope: "local" }); window.location.href = "/login"; };

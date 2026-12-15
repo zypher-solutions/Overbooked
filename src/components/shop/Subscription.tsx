@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useShop } from "@/lib/shop/ShopContext";
-import { METHOD_LABELS, fmtDate, rupees, shopLimits, todayLocal } from "@/lib/shop/format";
+import { LOGINS_PER_BRANCH, METHOD_LABELS, fmtDate, rupees, shopLimits, todayLocal } from "@/lib/shop/format";
 import { Panel, StatusBadge } from "./ui";
 
 interface ShopPayment { id: string; receipt_no: string; kind: string; amount: number; paid_on: string; period_to: string | null; method: string }
@@ -15,7 +15,7 @@ function planText(s: { extra_logins: number; extra_units: number }, openBranches
   const extras = [s.extra_logins ? `${s.extra_logins} extra logins` : "", s.extra_units ? `${s.extra_units.toLocaleString("en-IN")} extra pieces` : ""]
     .filter(Boolean).join(" and ");
   return `${openBranches} open branch${openBranches === 1 ? "" : "es"}: ${l.logins} logins, ${l.units.toLocaleString("en-IN")} pieces of stock`
-    + (extras ? ` (includes ${extras})` : "") + ". Each branch adds 4 logins and 600 pieces. Need more? Ask Zypher for an add-on.";
+    + (extras ? ` (includes ${extras})` : "") + `. Each branch adds ${LOGINS_PER_BRANCH} logins and 600 pieces. The owner counts toward the login allowance.`;
 }
 
 function daysUntil(isoDate: string, today: string) {

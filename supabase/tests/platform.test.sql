@@ -129,7 +129,7 @@ SELECT is(public.set_unit_status((SELECT id FROM units WHERE code = 'BR-001-M-2'
 SELECT pg_temp.as_postgres();
 SELECT lives_ok($$ INSERT INTO branches (shop_id, name, slug) VALUES ('5a000000-0000-0000-0000-000000000002', 'Second', 'second') $$,
   'a second branch opens freely');
-SELECT is(shop_limit('5a000000-0000-0000-0000-000000000002', 'logins'), 8, 'and brings 4 more logins');
+SELECT is(shop_limit('5a000000-0000-0000-0000-000000000002', 'logins'), 10, 'and brings 5 more logins');
 
 -- ===========================================================================
 -- Zypher console

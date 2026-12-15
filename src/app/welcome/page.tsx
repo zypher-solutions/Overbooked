@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { syncShopDevice } from "@/lib/overbooked/device";
 import { emailError, normalizeEmail } from "@/lib/validate";
 import { CodeBoxes } from "@/components/overbooked/CodeBoxes";
 import { goldButtonClass, inputClass } from "@/components/overbooked/primitives";
@@ -98,8 +99,20 @@ function Welcome() {
       setMfaFactor(null);
     }
     const { error } = await supabase.auth.updateUser({ password });
-    setSaving(false);
-    if (error) return toast.error(error.message || "Could not save the password.");
+    if (error) { setSaving(false); return toast.error(error.message || "Could not save the password."); }
+    try {
+      const device = await syncShopDevice(true);
+      if (device === "mfa") { window.location.replace("/mfa"); return; }
+      if (device !== "ok") {
+        await supabase.auth.signOut({ scope: "local" });
+        window.location.replace(`/login?device=${device}`);
+        return;
+      }
+    } catch {
+      await supabase.auth.signOut({ scope: "local" });
+      window.location.replace("/login");
+      return;
+    }
     await supabase.rpc("log_account_event", { p_kind: "password_changed" }).then(() => undefined, () => undefined);
     // a reset must lock out whoever had the old password (this device stays in)
     await supabase.auth.signOut({ scope: "others" }).then(() => undefined, () => undefined);

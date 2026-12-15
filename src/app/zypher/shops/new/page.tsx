@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createShopWithOwner } from "@/app/actions/zypher";
 import { cn } from "@/lib/utils";
+import { LOGINS_PER_BRANCH } from "@/lib/shop/format";
 import { addressError, amountError, businessNameError, emailError, normalizeEmail, normalizePhone, personNameError, phoneError, prefixError, slugError } from "@/lib/validate";
 import { Field, goldButtonClass, ghostButtonClass, inputClass, monoInputClass } from "@/components/overbooked/primitives";
 import { FEATURE_LABELS, PageHeader, Panel, fmtInterval, rupees, type Template } from "@/components/zypher/kit";
@@ -196,7 +197,7 @@ export default function NewShop() {
       {step === 2 && (
         <Panel>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="First branch" hint="Each open branch brings 4 logins and 600 pieces; the owner can open more later" className="sm:col-span-2" error={err("branchName")}>
+            <Field label="First branch" hint={`${LOGINS_PER_BRANCH} logins including the owner, and 600 pieces. The owner can open more branches later.`} className="sm:col-span-2" error={err("branchName")}>
               <input className={inputClass} maxLength={40} value={form.branchName} onBlur={() => leave("branchName")} onChange={(e) => set({ branchName: e.target.value })} />
             </Field>
             <Field label="Owner name" error={err("ownerName")}><input className={inputClass} maxLength={60} value={form.ownerName} onBlur={() => leave("ownerName")} onChange={(e) => set({ ownerName: e.target.value })} /></Field>
@@ -213,7 +214,7 @@ export default function NewShop() {
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
             <Row label="Shop">{form.name} <span className="font-mono text-xs text-muted-foreground">({form.slug})</span></Row>
             <Row label="Business types">{chosen.map((t) => t.name).join(", ")}</Row>
-            <Row label="Fee">{rupees(Number(form.monthlyFee || 0))}/month, billed yearly · 4 logins and 600 pieces per branch</Row>
+            <Row label="Fee">{rupees(Number(form.monthlyFee || 0))}/month, billed yearly · {LOGINS_PER_BRANCH} logins and 600 pieces per branch</Row>
             <Row label="Booking numbers">{form.tokenPrefix}-{new Date().getFullYear()}-0001</Row>
             <Row label="First branch">{form.branchName}</Row>
             <Row label="Owner">{form.ownerName} · {form.ownerEmail}</Row>

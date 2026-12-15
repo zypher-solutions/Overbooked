@@ -26,10 +26,27 @@ export function deviceName(ua = navigator.userAgent, brave = "brave" in navigato
   return `${os} ${browser}, ${kind}`;
 }
 
-/** records this device for the signed-in person; false = the owner blocked it. A network error counts as allowed. */
-export async function deviceAllowed(): Promise<boolean> {
-  const { data, error } = await createClient().rpc("register_device", { p_key: deviceKey(), p_name: deviceName() });
-  return error ? true : data !== false;
-}
+export const DEVICE_MESSAGES = {
+  blocked: "This device is blocked by your shop owner. Ask them to allow it in Admin > Devices.",
+  replaced: "You signed in on another device. Sign in again to use this device.",
+  signed_out: "Your device was signed out. Sign in again to continue.",
+  inactive: "Your account or branch has been disabled. Contact your shop owner.",
+  paused: "Your shop’s Overbooked account is paused. Contact Zypher.",
+} as const;
 
-export const BLOCKED_MESSAGE = "This device is blocked by your shop owner. Ask them to allow it in Admin > Devices.";
+export type DeviceNotice = keyof typeof DEVICE_MESSAGES;
+
+export async function syncShopDevice(newLogin = false): Promise<"ok" | "mfa" | DeviceNotice> {
+  const { data, error } = await createClient().rpc("sync_shop_device", {
+    p_key: deviceKey(), p_name: deviceName(), p_new_login: newLogin,
+  });
+  // During deployment the previous database schema still supports device blocking.
+  if (error?.code === "PGRST202") {
+    const previous = await createClient().rpc("register_device", { p_key: deviceKey(), p_name: deviceName() });
+    if (previous.error) throw previous.error;
+    return previous.data === false ? "blocked" : "ok";
+  }
+  if (error) throw error;
+  if (data === "ok" || data === "mfa" || Object.hasOwn(DEVICE_MESSAGES, data)) return data;
+  throw new Error("Could not verify this device.");
+}
