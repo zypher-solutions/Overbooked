@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.3.0 (unreleased): v2 rental engine
+- An active branch now adds five logins to the shop allowance. A single branch covers the owner and four staff logins.
+- Each shop account has one active device session. A new sign-in ends the previous session. Owners can sign out a device from Admin → Devices and still allow that device to sign in again. Blocking a device and disabling an account also end its session.
 - One plan (migration 55, 8 Dec 2026; replaces 54's Basic / Professional / Enterprise limits; tests: supabase/tests/plan_limits):
   - every shop gets every feature; each open branch brings 4 logins and 600 pieces of stock
   - migration 56: the owner opens branches freely and Zypher bills them afterwards (055's paid-branch cap is removed)

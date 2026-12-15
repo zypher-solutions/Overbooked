@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Mail, ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
@@ -9,19 +8,22 @@ import { emailError, normalizeEmail } from "@/lib/validate";
 import { isUsername, loginEmail } from "@/lib/username";
 import { inputClass, goldButtonClass } from "@/components/overbooked/primitives";
 import { PasswordField } from "@/components/overbooked/PasswordField";
-import { BLOCKED_MESSAGE, deviceAllowed } from "@/lib/overbooked/device";
+import { DEVICE_MESSAGES, syncShopDevice, type DeviceNotice } from "@/lib/overbooked/device";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
-  const router = useRouter();
   const supabase = createClient();
 
   // the shop app sends a blocked device here (ShopShell); shown on the page, as a toast fired on load is lost
-  const [blocked, setBlocked] = useState(false);
-  useEffect(() => { setBlocked(new URLSearchParams(window.location.search).has("blocked")); }, []);
+  const [notice, setNotice] = useState<DeviceNotice | null>(null);
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const reason = query.get("device") ?? (query.has("blocked") ? "blocked" : "");
+    if (Object.hasOwn(DEVICE_MESSAGES, reason)) setNotice(reason as DeviceNotice);
+  }, []);
 
   // the email's template points at /welcome with the token (docs/SETUP.md, "Password reset email")
   const sendReset = async () => {
@@ -48,28 +50,25 @@ export default function LoginPage() {
     try {
       const { error } = await supabase.auth.signInWithPassword({ email: loginEmail(email), password });
       if (error) throw error;
-      if (!(await deviceAllowed())) {
-        await supabase.auth.signOut({ scope: "local" });
-        toast.error("Login failed", { description: BLOCKED_MESSAGE });
-        return;
-      }
-      // the shop's activity log (owner only); a support login is logged after its two-step code instead
-      await supabase.rpc("log_account_event", { p_kind: "signed_in" }).then(() => undefined, () => undefined);
-
       // Zypher staff and Zypher support logins must also pass two-step sign-in before the app opens for them
       const { data: needsCode } = await supabase.rpc("mfa_required");
       // anyone who switched two-step sign-in on for themselves is asked for the code too
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (needsCode || (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2")) {
-        router.push("/mfa");
-        router.refresh();
+      const device = await syncShopDevice(true);
+      if (device !== "ok" && device !== "mfa") {
+        await supabase.auth.signOut({ scope: "local" });
+        setNotice(device);
         return;
       }
+      if (device === "mfa" || needsCode || (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2")) {
+        window.location.href = "/mfa";
+        return;
+      }
+      await supabase.rpc("log_account_event", { p_kind: "signed_in" }).then(() => undefined, () => undefined);
       toast.success("Login successful", { description: "Welcome back to Overbooked!" });
       // Zypher staff start in their console
       const { data: isZypher } = await supabase.rpc("is_platform_admin");
-      router.push(isZypher ? "/zypher" : "/");
-      router.refresh(); // Force a refresh to update server components / middleware
+      window.location.href = isZypher ? "/zypher" : "/";
     } catch (err) {
       console.error(err);
       // the same words for a wrong email and a wrong password, so the screen never says which accounts exist
@@ -94,7 +93,7 @@ export default function LoginPage() {
 
         <div className="glass p-6 sm:p-10 rounded-2xl shadow-glow-soft relative z-10 animate-in fade-in slide-in-from-bottom-8 duration-700">
           <h2 className="text-2xl font-semibold mb-6">Staff Login</h2>
-          {blocked ? <p role="alert" className="mb-5 rounded-lg border border-rust/40 bg-rust/10 px-4 py-3 text-sm">{BLOCKED_MESSAGE}</p> : null}
+          {notice ? <p role="alert" className="mb-5 rounded-lg border border-rust/40 bg-rust/10 px-4 py-3 text-sm">{DEVICE_MESSAGES[notice]}</p> : null}
 
           <form onSubmit={handleLogin} className="space-y-5">
             <div className="space-y-2">

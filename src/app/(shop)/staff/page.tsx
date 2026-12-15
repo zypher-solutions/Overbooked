@@ -302,10 +302,10 @@ function StaffManagement() {
                       <td className="px-4 py-2.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium has-[:disabled]:cursor-not-allowed">
-                            <Switch checked={p.is_active} disabled={working} aria-label={(p.is_active ? "Switch off " : "Switch on ") + p.full_name}
+                            <Switch checked={p.is_active} disabled={working} aria-label={(p.is_active ? "Disable account for " : "Enable account for ") + p.full_name}
                               onCheckedChange={() => ask(p, { is_active: !p.is_active }, p.is_active
-                                ? `Switch off ${p.full_name}? They lose access straight away.`
-                                : `Switch on ${p.full_name}? They can sign in.`)} />
+                                ? `Disable ${p.full_name}’s account? They’ll be signed out and cannot sign in until you enable it.`
+                                : `Enable ${p.full_name}’s account? They can sign in again.`)} />
                             <span className={p.is_active ? "text-foreground" : "text-muted-foreground"}>{p.is_active ? "Active" : "Off"}</span>
                           </label>
                           {p.pending ? <StatusBadge tone="indigo">Invite pending</StatusBadge> : null}
@@ -362,4 +362,3 @@ function StaffManagement() {
     </div>
   );
 }
-

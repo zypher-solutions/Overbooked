@@ -1,4 +1,4 @@
--- One plan (migrations 055, 056): 4 logins and 600 pieces per open branch, plus add-ons; and the handover photo cleanup (054).
+-- One plan: 5 logins and 600 pieces per open branch, plus add-ons; and the handover photo cleanup (054).
 -- Run: npx supabase db reset && npx supabase test db   (uses the seeded demo shops; everything is rolled back)
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
@@ -10,9 +10,9 @@ SELECT plan(14);
 
 -- the demo bridal shop has 2 open branches (seed)
 SELECT is(shop_limit(:bridal_shop, 'units'), 1200, '2 open branches allow 1,200 pieces');
-SELECT is(shop_limit(:bridal_shop, 'logins'), 8, '2 open branches allow 8 logins');
+SELECT is(shop_limit(:bridal_shop, 'logins'), 10, '2 open branches allow 10 logins');
 UPDATE shops SET extra_units = 500, extra_logins = 1 WHERE id = :bridal_shop;
-SELECT is(array[shop_limit(:bridal_shop, 'units'), shop_limit(:bridal_shop, 'logins')], array[1700, 9], 'add-ons add to the limits');
+SELECT is(array[shop_limit(:bridal_shop, 'units'), shop_limit(:bridal_shop, 'logins')], array[1700, 11], 'add-ons add to the limits');
 UPDATE shops SET extra_units = 0, extra_logins = 0 WHERE id = :bridal_shop;
 
 -- filled to exactly 1,200 pieces
@@ -41,9 +41,9 @@ SELECT lives_ok($$ SELECT pg_temp.add_piece('QA-LIM-PACK') $$, 'a pieces add-on 
 
 -- opening a branch raises the limits; switching it off lowers them again
 INSERT INTO branches (id, shop_id, name, slug) VALUES ('b0000000-0000-0000-0000-0000000000f1', :bridal_shop, 'QA third', 'qa-third');
-SELECT is(shop_limit(:bridal_shop, 'logins'), 8 + 4 + 0, 'a third branch opens freely and brings 4 logins');
+SELECT is(shop_limit(:bridal_shop, 'logins'), 15, 'a third branch opens freely and brings 5 logins');
 UPDATE branches SET is_active = false WHERE id = 'b0000000-0000-0000-0000-0000000000f1';
-SELECT is(shop_limit(:bridal_shop, 'logins'), 8, 'a closed branch no longer counts');
+SELECT is(shop_limit(:bridal_shop, 'logins'), 10, 'a closed branch no longer counts');
 
 -- the owner sees subscription changes in the activity log, marked important
 SELECT ok((SELECT important AND changes ? 'Extra pieces' FROM activity_log WHERE shop_id = :bridal_shop AND action = 'settings_changed'

@@ -5,6 +5,7 @@ import { User, Session } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { setShopBrand } from "./brand";
+import { syncShopDevice } from "./device";
 import { cartStorageKey } from "@/modules/clothing/cart-storage";
 import {
   AlertDialog,
@@ -87,9 +88,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    let verifying = false;
+    let endingDeviceSession = false;
+    let loadedUser: string | null = null;
+    const onAuthScreen = () => /^\/(login|mfa|welcome)(\/|$)/.test(window.location.pathname);
+
+    async function checkDevice(userId: string) {
+      if (onAuthScreen() || verifying || endingDeviceSession) return false;
+      verifying = true;
+      try {
+        const device = await syncShopDevice();
+        if (!mounted || userIdRef.current !== userId) return false;
+        if (device === "ok") return true;
+        if (device === "mfa") {
+          window.location.replace("/mfa");
+          return false;
+        }
+        endingDeviceSession = true;
+        endingOnPurpose.current = true;
+        setChecking(true);
+        await supabase.auth.signOut({ scope: "local" });
+        window.location.replace(`/login?device=${device}`);
+      } catch {
+        // Retry on focus or the next check. Database access still requires the current session.
+      } finally {
+        verifying = false;
+      }
+      return false;
+    }
 
     // Loads the profile; an inactive account is signed out (this device only) with a notice.
     async function fetchProfile(userId: string) {
+      if (!await checkDevice(userId)) return;
       const { data: profileData } = await supabase
         .from("profiles")
         .select("*")
@@ -139,6 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setShopBrand(shopData?.name);
       setShop((shopData as Shop) ?? null);
       setProfile(profileData as Profile);
+      loadedUser = userId;
     }
 
     async function loadAuth() {
@@ -171,7 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userIdRef.current = currentSession.user.id;
 
         // Re-fetch profile on sign-in
-        if (event === "SIGNED_IN") {
+        if (event === "SIGNED_IN" && !onAuthScreen()) {
           const uid = currentSession.user.id;
           if (alreadyIn) {
             setTimeout(() => { void fetchProfile(uid); }, 0); // quietly, the screen stays as it is
@@ -197,12 +228,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Pick up role / branch / active changes made while this tab was in the background.
     const onFocus = () => { if (userIdRef.current) void fetchProfile(userIdRef.current); };
+    const onVisible = () => { if (document.visibilityState === "visible") onFocus(); };
+    const checkInterval = window.setInterval(() => {
+      const uid = userIdRef.current;
+      if (!uid || document.visibilityState !== "visible") return;
+      if (uid === loadedUser) void checkDevice(uid);
+      else void fetchProfile(uid);
+    }, 15_000);
     window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
       mounted = false;
       subscription.unsubscribe();
       window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(checkInterval);
     };
   }, [supabase]);
 
